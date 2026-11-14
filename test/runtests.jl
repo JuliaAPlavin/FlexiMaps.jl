@@ -344,6 +344,59 @@ end
     @test allocs(abs, svs) == 0
 end
 
+@testitem "mapview - bulk setindex!" begin
+    using Accessors
+    using OffsetArrays, StructArrays
+    using JLArrays: jl, JLArrays
+
+    a = [1., 2, 3, 4]
+    ma = mapview(exp10, a)
+    ma[2:3] = [1e5, 1e6]
+    @test a == [1, 5, 6, 4]
+    ma[[4, 1]] = [1e7, 1e8]
+    @test a == [8, 5, 6, 7]
+    ma[[true, false, false, true]] = [1e1, 1e2]
+    @test a == [1, 5, 6, 2]
+    ma[:] = [1e1, 1e2, 1e3, 1e4]
+    @test a == [1, 2, 3, 4]
+    ma[2:3] = 1e9
+    @test a == [1, 9, 9, 4]
+    @test_throws DimensionMismatch ma[2:3] = [1., 2, 3]
+    v = fill(100., 2)
+    @test (@allocated ma[2:3] = v) < 100
+
+    # aliased right-hand side
+    a = [1., 2, 3, 4]
+    ma = mapview(exp10, a)
+    ma[2:4] = view(ma, 1:3)
+    @test a == [1, 1, 2, 3]
+
+    m = [1. 2; 3 4]
+    mm = mapview(exp10, m)
+    mm[1, :] = [1e5, 1e6]
+    @test m == [5 6; 3 4]
+    mm[[CartesianIndex(1, 1), CartesianIndex(2, 2)]] = [1e7, 1e8]
+    @test m == [7 6; 3 8]
+
+    nts = [(x=1, y=:a), (x=2, y=:b), (x=3, y=:c)]
+    mapview(@optic(_.x), nts)[2:3] = [10, 20]
+    @test nts == [(x=1, y=:a), (x=10, y=:b), (x=20, y=:c)]
+
+    oa = OffsetArray([1., 2, 3], -1)
+    mapview(exp10, oa)[0:1] = [1e5, 1e6]
+    @test oa == OffsetArray([5., 6, 3], -1)
+
+    sa = StructArray(x=[1., 2, 3], y=[:a, :b, :c])
+    mapview(@optic(_.x * 2), sa)[2:3] = [10., 20.]
+    @test sa.x == [1, 5, 10]
+
+    # no scalar indexing of the parent
+    ja = jl([1., 2, 3, 4])
+    JLArrays.allowscalar(false)
+    mapview(exp10, ja)[2:3] = [1e5, 1e6]
+    @test Array(ja) == [1, 5, 6, 4]
+end
+
 @testitem "mapview - aliasing" begin
     using FlexiMaps: MappedArray
 
