@@ -455,6 +455,19 @@ end
     @test_throws MethodError empty!(mapview(exp10, [1. 2; 3 4]))
 end
 
+@testitem "mapview - show" begin
+    using Accessors
+
+    a = [1., 2, 3]
+    @test summary(mapview(exp10, a)) == "3-element mapview(exp10, ::Vector{Float64}) with eltype Float64"
+    @test summary(mapview(sqrt ∘ abs, a)) == "3-element mapview(sqrt ∘ abs, ::Vector{Float64}) with eltype Float64"
+    @test summary(mapview(@optic(_.x), [(x=1,)])) == "1-element mapview((@o _.x), ::Vector{@NamedTuple{x::Int64}}) with eltype Int64"
+    @test summary(mapview(-, [1 2; 3 4])) == "2×2 mapview(-, ::Matrix{Int64}) with eltype Int64"
+    @test summary(mapview(exp10, view(a, 2:3))) == "2-element mapview(exp10, view(::Vector{Float64}, 2:3)) with eltype Float64"
+    @test summary(view(mapview(exp10, a), 2:3)) == "2-element view(mapview(exp10, ::Vector{Float64}), 2:3) with eltype Float64"
+    @test occursin("mapview(exp10, ::Vector{Float64})", sprint(show, MIME"text/plain"(), mapview(exp10, a)))
+end
+
 @testitem "mapview - aliasing" begin
     using FlexiMaps: MappedArray
 

@@ -36,6 +36,15 @@ Base.splice!(A::MappedArray, r::AbstractVector) = mapview(_f(A), splice!(parent(
 Base.splice!(A::MappedArray, r::AbstractVector, ins) = mapview(_f(A), splice!(parent(A), r, map(inverse(_f(A)), ins)))
 
 Base.dataids(A::MappedArray) = Base.dataids(parent(A))
+
+function Base.showarg(io::IO, A::MappedArray, toplevel)
+    print(io, "mapview(")
+    show(io, _f(A))
+    print(io, ", ")
+    Base.showarg(io, parent(A), false)
+    print(io, ")")
+    toplevel && print(io, " with eltype ", eltype(A))
+end
 Base.unaliascopy(A::MappedArray) = typeof(A)(_f(A), Base.unaliascopy(parent(A)))
 
 
