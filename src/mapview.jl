@@ -17,6 +17,23 @@ Base.@propagate_inbounds _setindex!(A::MappedArray, v, I::Tuple) = (pv = view(pa
 
 Base.push!(A::MappedArray, v) = (push!(parent(A), inverse(_f(A))(v)); A)
 Base.append!(A::MappedArray, iter) = (append!(parent(A), map(inverse(_f(A)), iter)); A)
+Base.pushfirst!(A::MappedArray, v) = (pushfirst!(parent(A), inverse(_f(A))(v)); A)
+Base.prepend!(A::MappedArray, iter) = (prepend!(parent(A), map(inverse(_f(A)), iter)); A)
+Base.insert!(A::MappedArray, i::Integer, v) = (insert!(parent(A), i, inverse(_f(A))(v)); A)
+
+# structural changes always go to the parent: Base fallbacks would move values through setindex! instead
+for fn in (:empty!, :resize!, :sizehint!, :deleteat!, :keepat!)
+    @eval Base.$fn(A::MappedArray{<:Any, 1}, args...; kwargs...) = ($fn(parent(A), args...; kwargs...); A)
+end
+Base.pop!(A::MappedArray) = _f(A)(pop!(parent(A)))
+Base.popfirst!(A::MappedArray) = _f(A)(popfirst!(parent(A)))
+Base.filter!(pred, A::MappedArray{<:Any, 1}) = (filter!(pred ∘ _f(A), parent(A)); A)
+Base.unique!(A::MappedArray{<:Any, 1}) = (unique!(_f(A), parent(A)); A)
+Base.unique!(g, A::MappedArray{<:Any, 1}) = (unique!(g ∘ _f(A), parent(A)); A)
+Base.splice!(A::MappedArray, i::Integer) = _f(A)(splice!(parent(A), i))
+Base.splice!(A::MappedArray, i::Integer, ins) = _f(A)(splice!(parent(A), i, map(inverse(_f(A)), ins)))
+Base.splice!(A::MappedArray, r::AbstractVector) = mapview(_f(A), splice!(parent(A), r))
+Base.splice!(A::MappedArray, r::AbstractVector, ins) = mapview(_f(A), splice!(parent(A), r, map(inverse(_f(A)), ins)))
 
 Base.dataids(A::MappedArray) = Base.dataids(parent(A))
 Base.unaliascopy(A::MappedArray) = typeof(A)(_f(A), Base.unaliascopy(parent(A)))

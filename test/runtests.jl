@@ -397,6 +397,64 @@ end
     @test Array(ja) == [1, 5, 6, 4]
 end
 
+@testitem "mapview - resizing" begin
+    using Accessors
+
+    a = [1., 2, 3]
+    ma = mapview(exp10, a)
+    @test pushfirst!(ma, 1e4) === ma
+    @test a == [4, 1, 2, 3]
+    @test prepend!(ma, [1e5, 1e6]) === ma
+    @test a == [5, 6, 4, 1, 2, 3]
+    @test insert!(ma, 2, 1e7) === ma
+    @test a == [5, 7, 6, 4, 1, 2, 3]
+    @test pop!(ma) == 1e3
+    @test popfirst!(ma) == 1e5
+    @test a == [7, 6, 4, 1, 2]
+    @test deleteat!(ma, 2) === ma
+    @test a == [7, 4, 1, 2]
+    @test deleteat!(ma, [1, 3]) === ma
+    @test a == [4, 2]
+    @test resize!(ma, 1) === ma
+    @test a == [4]
+    @test length(resize!(ma, 3)) == 3
+    @test empty!(ma) === ma
+    @test isempty(a)
+    @test sizehint!(ma, 10) === ma
+
+    a = [1., 2, 3, 4, 5]
+    ma = mapview(exp10, a)
+    @test keepat!(ma, [1, 3, 5]) === ma
+    @test a == [1, 3, 5]
+    @test splice!(ma, 2) == 1e3
+    @test a == [1, 5]
+    @test splice!(ma, 1, [1e7, 1e8]) == 1e1
+    @test a == [7, 8, 5]
+    @test splice!(ma, 1:2) == [1e7, 1e8]
+    @test a == [5]
+    @test splice!(ma, 1:1, [1e1, 1e2]) == [1e5]
+    @test a == [1, 2]
+
+    # whole parent elements are removed, not just their mapped parts
+    rows = [(x=i, y=Symbol('a' + i - 1)) for i in 1:5]
+    mx = mapview(@optic(_.x), rows)
+    @test filter!(isodd, mx) === mx
+    @test rows == [(x=1, y=:a), (x=3, y=:c), (x=5, y=:e)]
+    @test pop!(mx) == 5
+    @test rows == [(x=1, y=:a), (x=3, y=:c)]
+    @test_throws Exception push!(mx, 10)
+
+    rows = [(x=1, y=:a), (x=2, y=:b), (x=1, y=:c), (x=-2, y=:d)]
+    mx = mapview(@optic(_.x), rows)
+    @test unique!(mx) === mx
+    @test rows == [(x=1, y=:a), (x=2, y=:b), (x=-2, y=:d)]
+    @test unique!(abs, mx) === mx
+    @test rows == [(x=1, y=:a), (x=2, y=:b)]
+
+    @test_throws MethodError pop!(mapview(exp10, [1. 2; 3 4]))
+    @test_throws MethodError empty!(mapview(exp10, [1. 2; 3 4]))
+end
+
 @testitem "mapview - aliasing" begin
     using FlexiMaps: MappedArray
 
