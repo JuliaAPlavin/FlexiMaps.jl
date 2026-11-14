@@ -36,6 +36,7 @@ Base.splice!(A::MappedArray, r::AbstractVector) = mapview(_f(A), splice!(parent(
 Base.splice!(A::MappedArray, r::AbstractVector, ins) = mapview(_f(A), splice!(parent(A), r, map(inverse(_f(A)), ins)))
 
 Base.dataids(A::MappedArray) = Base.dataids(parent(A))
+Base.parentindices(A::MappedArray) = axes(parent(A))
 
 function Base.showarg(io::IO, A::MappedArray, toplevel)
     print(io, "mapview(")
